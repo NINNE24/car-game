@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Мотор">
+<meta name="theme-color" content="#0c0e12">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<title>Мотор — симулятор двигунів</title>
+<style>
+:root{--bg:#0c0e12;--panel:#16191f;--line:#2a2f38;--acc:#ffc83d;--txt:#e9edf2;--mut:#8b93a1;
+  --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{height:100%;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+button{font:inherit;color:inherit;cursor:pointer}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding-top:var(--sat);padding-bottom:max(var(--sab),8px)}
+header,#stage,#controls{touch-action:none}
+header{height:64px;flex:none;display:flex;align-items:center;gap:10px;padding:0 12px}
+.round{width:46px;height:46px;flex:none;border-radius:50%;background:#1b1f26;border:1.5px solid #2e343e;display:grid;place-items:center}
+#title{flex:1;min-width:0;text-align:center}
+#engName{font-weight:800;font-size:19px;letter-spacing:.6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#engSub{font-size:12px;color:var(--mut);margin-top:2px}
+#modes{display:flex;gap:2px;background:#151920;border:1.5px solid #2a2f38;border-radius:26px;padding:4px;flex:none}
+#modes button{width:48px;height:36px;border-radius:18px;border:2px solid transparent;background:none;display:grid;place-items:center;padding:2px}
+#modes button svg{width:38px;height:24px}
+#modes button.on{border-color:var(--acc);background:#2a2614}
+#stage{position:relative;flex:1;min-height:0}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ign{position:absolute;right:10px;top:10px;width:64px;height:64px;border-radius:50%;border:3px solid #3a3f48;
+  background:radial-gradient(circle at 40% 35%,#3b4048,#121418);display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-size:7.5px;letter-spacing:.5px;color:#9aa3ad;box-shadow:0 3px 10px rgba(0,0,0,.6),inset 0 0 0 2px #0a0b0d}
+.ign b{font-size:12px;color:#f2f4f7;margin:1px 0}
+.ign.on{border-color:#c0392b;box-shadow:0 0 14px rgba(255,60,40,.5),inset 0 0 0 2px #0a0b0d}
+.ign.on b{color:#ff6b5a}
+.chip{position:absolute;left:10px;top:58px;padding:7px 12px;border-radius:16px;border:1.5px solid #3a3f48;background:rgba(10,12,15,.55);font-size:13px;font-weight:600}
+#toast{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) scale(.9);opacity:0;pointer-events:none;transition:.2s;
+  background:rgba(12,14,18,.9);border:1.5px solid #3a3f48;padding:10px 16px;border-radius:14px;font-weight:700;font-size:15px;white-space:nowrap}
+#toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#toast.bad{border-color:#d9483b;color:#ffb3a8}
+#dragUI{display:none;position:absolute;left:0;right:0;top:0;pointer-events:none}
+.card{pointer-events:auto;margin:44px 12px 0;background:rgba(14,16,20,.92);border:1.5px solid #2e343e;border-radius:18px;padding:12px;backdrop-filter:blur(6px)}
+.card .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.card .lab{font-size:12px;color:var(--mut)}
+.opp{display:flex;align-items:center;gap:6px}
+.opp button{width:34px;height:34px;border-radius:10px;border:1.5px solid #2e343e;background:#1b1f26;font-size:20px;line-height:1}
+.opp b{min-width:120px;text-align:center;font-size:13px}
+.big{width:100%;height:46px;border-radius:14px;border:none;background:var(--acc);color:#1a1405;font-weight:900;font-size:16px;letter-spacing:1px}
+#dragRes h3{text-align:center;font-size:20px;letter-spacing:1px;margin-bottom:8px}
+#dragRes h3.good{color:#2ee06a}#dragRes h3.bad{color:#ff6b5a}
+#dragRes table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:8px}
+#dragRes th{color:var(--mut);font-weight:600;text-align:right;padding:3px 4px;font-size:11px}
+#dragRes td{text-align:right;padding:4px;border-top:1px solid #23272f;font-variant-numeric:tabular-nums}
+#dragRes td:first-child{text-align:left;color:var(--mut)}
+.rec{text-align:center;color:var(--acc);font-weight:700;font-size:13px;margin-bottom:8px}.rec.dim{color:var(--mut);font-weight:500}
+.seg{display:flex;background:#1b1f26;border:1.5px solid #2a2f38;border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;border:none;background:none;border-radius:9px;padding:8px 4px;font-size:12px;font-weight:600;color:#aab3bf}
+.seg button.on{background:#2a2614;color:var(--acc);box-shadow:inset 0 0 0 1.5px var(--acc)}
+
+#controls{flex:none;height:min(33vh,290px);display:grid;gap:8px;padding:6px 10px 2px}
+#controls.m-manual{grid-template-columns:22fr 32fr 19fr 23fr}
+#controls.m-seq,#controls.m-auto{grid-template-columns:30fr 30fr 34fr}
+#controls:not(.m-manual) #clutch,#controls:not(.m-manual) #shiftBox{display:none}
+#controls.m-manual #seqBox{display:none}
+.pedal{position:relative;border-radius:22px;border:2px solid;overflow:hidden;
+  background:repeating-linear-gradient(180deg,#1c2027 0 15px,#262b33 15px 18px);transition:transform .05s}
+.pedal.press{transform:scale(.985)}
+#clutch{border-color:#3f8f6b}#brake{border-color:#a3533a}#gas{border-color:#c8712d}
+.pedal .fill{position:absolute;left:0;right:0;top:0;height:0;pointer-events:none}
+#clutch .fill{background:linear-gradient(180deg,rgba(63,143,107,.05),rgba(63,143,107,.45))}
+#brake .fill{background:linear-gradient(180deg,rgba(220,80,50,.05),rgba(220,80,50,.45))}
+#gas .fill{background:linear-gradient(180deg,rgba(240,140,50,.05),rgba(240,140,50,.5))}
+.pedal .bite{position:absolute;left:0;right:0;top:40%;height:22%;background:rgba(63,143,107,.18);border-top:1.5px dashed #3f8f6b;border-bottom:1.5px dashed #3f8f6b;pointer-events:none}
+.pedal .lbl{position:absolute;bottom:9px;left:0;right:0;text-align:center;font-size:9px;letter-spacing:1px;color:#6f7884;font-weight:700;pointer-events:none}
+#shiftBox{position:relative;border-radius:28px;background:#171a20;border:1.5px solid #252a32;overflow:hidden}
+#shifter{position:absolute;inset:0;width:100%;height:100%;display:block}
+#seqBox{display:flex;flex-direction:column;gap:8px}
+#seqBox button{flex:1;border-radius:20px;border:1.5px solid #2e343e;background:linear-gradient(#20242b,#15181d);font-size:34px;font-weight:800}
+#seqBox button:active{background:#2a2614;border-color:var(--acc)}
+#seqGear{height:44px;display:grid;place-items:center;font-size:24px;font-weight:900;color:#ffb547;background:#07090b;border-radius:12px;border:1.5px solid #23272f}
+
+#sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.55);display:none}
+#sheet.open{display:block}
+#sheetIn{position:absolute;left:0;right:0;bottom:0;top:calc(var(--sat) + 70px);background:#13161b;border-radius:26px 26px 0 0;
+  padding:16px 14px calc(var(--sab) + 28px);overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;border-top:1px solid #262a31}
+.sh-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.sh-h h2{font-size:24px;font-weight:800;color:#aab3bf}
+.estat{font-size:12px;color:var(--mut);margin-bottom:12px}
+.modes3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.mcard{border-radius:18px;border:1.5px solid #2e343e;background:#1b1f26;padding:12px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:8px;font-weight:700;font-size:13px}
+.mcard svg{width:64px;height:40px}
+.mcard.on{border-color:var(--acc);color:var(--acc);background:#22200f}
+.sec{font-size:13px;color:var(--mut);margin:16px 4px 8px;font-weight:600}
+.eng-wrap{background:#191c22;border-radius:18px;padding:10px}
+.gl{font-size:11px;color:#6f7884;margin:6px 4px;text-transform:uppercase;letter-spacing:.8px}
+.egrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:6px}
+.eng{border-radius:13px;border:1.5px solid #2b3039;background:#15181d;padding:9px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:52px;justify-content:center}
+.eng b{font-size:11.5px;font-weight:800;color:#c9cfd6;text-align:center}
+.eng small{font-size:10px;color:#6f7884}
+.eng.on{border-color:var(--acc);background:#2a2614}.eng.on b{color:#fff}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.help{font-size:12.5px;color:#aab3bf;line-height:1.45;background:#191c22;border-radius:14px;padding:10px 12px}
+.help p{margin:5px 0}.help b{color:#e9edf2}
+
+#splash{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  background:radial-gradient(circle at 50% 35%,#2a1a2e,#0c0e12 70%);transition:opacity .35s;text-align:center;padding:24px}
+#splash.hide{opacity:0;pointer-events:none}
+#splash h1{font-size:44px;font-weight:900;letter-spacing:4px}
+#splash p{color:var(--mut);font-size:14px;max-width:300px}
+#splash .go{margin-top:8px;padding:16px 34px;border-radius:40px;background:var(--acc);color:#1a1405;font-weight:900;letter-spacing:1px;font-size:17px;border:none}
+#splash svg{width:120px;height:120px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <button id="menuBtn" class="round" aria-label="Меню"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+    <div id="title"><div id="engName">—</div><div id="engSub"></div></div>
+    <div id="modes">
+      <button data-mode="road" aria-label="Дорога"></button>
+      <button data-mode="drag" aria-label="Дрег"></button>
+      <button data-mode="gauges" aria-label="Прилади"></button>
+    </div>
+  </header>
+  <main id="stage">
+    <canvas id="view"></canvas>
+    <button id="ign" class="ign" aria-label="Запалювання"><span>ENGINE</span><b>START</b><span>STOP</span></button>
+    <button id="laneBtn" class="chip">⇅ Смуга</button>
+    <div id="toast"></div>
+    <div id="dragUI">
+      <div id="dragSetup" class="card">
+        <div class="row"><span class="lab">Дистанція</span>
+          <div class="seg" id="distSeg"><button data-v="201">201 м</button><button data-v="402">402 м</button><button data-v="804">804 м</button></div></div>
+        <div class="row"><span class="lab">Суперник</span>
+          <div class="opp"><button id="oppPrev" aria-label="Попередній">‹</button><b id="oppName"></b><button id="oppNext" aria-label="Наступний">›</button></div></div>
+        <button id="dragGo" class="big">НА СТАРТ</button>
+      </div>
+      <div id="dragRes" class="card" style="display:none"></div>
+    </div>
+  </main>
+  <section id="controls" class="m-manual">
+    <div class="pedal" id="clutch"><div class="fill"></div><div class="bite"></div><span class="lbl">ЗЧЕПЛЕННЯ</span></div>
+    <div id="shiftBox"><canvas id="shifter"></canvas></div>
+    <div id="seqBox"><button id="seqUp">+</button><div id="seqGear">N</div><button id="seqDn">−</button></div>
+    <div class="pedal" id="brake"><div class="fill"></div><span class="lbl">ГАЛЬМО</span></div>
+    <div class="pedal" id="gas"><div class="fill"></div><span class="lbl">ГАЗ</span></div>
+  </section>
+</div>
+<div id="sheet"><div id="sheetIn"></div></div>
+<div id="splash">
+  <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="#111318" stroke="#9aa0a8" stroke-width="5"/>
+    <path d="M24 84A40 40 0 1 1 96 84" fill="none" stroke="#2a2f38" stroke-width="8"/>
+    <path d="M86 40A40 40 0 0 1 96 84" fill="none" stroke="#d4202c" stroke-width="8"/>
+    <path d="M60 64L88 34" stroke="#ff5a1f" stroke-width="5" stroke-linecap="round"/><circle cx="60" cy="64" r="7" fill="#e9edf2"/></svg>
+  <h1>МОТОР</h1>
+  <p>Симулятор двигунів: 26 моторів, механіка зі зчепленням, дорога зі світлофорами, дрег і прилади.</p>
+  <button class="go">ЗАВЕСТИ ДВИГУН</button>
+  <p style="font-size:12px">Порада: Поділитися → «На початковий екран», щоб грати як у застосунку.</p>
+</div>
+<script src="js/engines.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/render.js"></script>
+<script src="js/world.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
