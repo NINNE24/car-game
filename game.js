@@ -10,6 +10,7 @@ let saveT = 0;
 const save = () => { try { localStorage.setItem('motor.s', JSON.stringify(S)); } catch (e) {} };
 let DPR = 1;
 
+const VER = '1.3'; // показується внизу меню: так видно, чи телефон уже підтягнув оновлення
 const Game = {
   mode: 'road', E: null, P: null, D: { st: 'stage', t: 0, tree: 0, opp: null, foul: false, mp: {}, mo: {}, ai: {} },
   CL: { rpm: 0, spd: 0, sweep: 0, cel: 0 }, inp: { throttle: 0, brake: 0, clutch: 1 },
@@ -497,7 +498,8 @@ function refreshSheet() {
     <p><b>Дорога:</b> тапни по дорозі або «⇅ Смуга», щоб перестроїтись. Зупиняйся на червоне, на підйомі тримай гальмо.</p>
     <p><b>Клавіатура:</b> ↑/W газ, ↓/S гальмо, Shift/Пробіл зчеплення, 1–6/N передачі, L смуга, I запалювання.</p>
     <p><b>На головний екран:</b> Safari → Поділитися → «На початковий екран».</p>
-  </div>`;
+  </div>
+  <div class="ver">Версія ${VER}</div>`;
   $('#shClose').onclick = () => $('#sheet').classList.remove('open');
   el.querySelectorAll('.mcard').forEach(b => b.onclick = () => { setMode(b.dataset.m); $('#sheet').classList.remove('open'); });
   el.querySelectorAll('.eng').forEach(b => b.onclick = () => { if (!Game.started) startGame(); setEngine(b.dataset.e); });
@@ -547,5 +549,16 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+    // перевіряти оновлення щоразу, коли застосунок знову відкривають з головного екрана
+    const check = () => reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+    setInterval(check, 5 * 60 * 1000);
+  }).catch(() => {});
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (reloaded) return; reloaded = true;
+    if (!Game.started) location.reload(); // ще на заставці – одразу нова версія
+    else toast('Є оновлення гри – перезапусти застосунок');
+  });
 }
