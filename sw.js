@@ -1,5 +1,5 @@
-// Офлайн-кеш: спершу мережа (щоб оновлення з GitHub підтягувались), без мережі — кеш.
-const CACHE = 'motor-v1';
+﻿// Офлайн-кеш: спершу мережа (щоб оновлення з GitHub підтягувались), без мережі — кеш.
+const CACHE = 'motor-v2';
 const ASSETS = ['./', './index.html', './manifest.webmanifest',
   './engines.js', './audio.js', './physics.js', './render.js', './world.js', './game.js',
   './icon-180.png', './icon-192.png', './icon-512.png'];

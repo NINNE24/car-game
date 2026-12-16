@@ -3,7 +3,7 @@
    ГРА: стан, режими, керування, меню, головний цикл
    ========================================================= */
 const $ = s => document.querySelector(s);
-let S = { eng: 'v8m', trans: 'manual', units: 'kmh', traffic: 1, vol: 0.85, day: true, opp: 'v8fp', dist: 402, best: {}, odo: 0 };
+let S = { eng: 'v8m', trans: 'manual', units: 'kmh', traffic: 1, vol: 0.85, vPop: 0.4, vTur: 0.8, day: true, opp: 'v8fp', dist: 402, best: {}, odo: 0 };
 try { Object.assign(S, JSON.parse(localStorage.getItem('motor.s') || '{}')); } catch (e) {}
 if (S.trans !== 'auto') S.trans = 'manual'; // основна коробка – механіка з H-кулісою
 let saveT = 0;
@@ -486,7 +486,9 @@ function refreshSheet() {
   <div class="sec">Час доби</div>
   <div class="seg" id="todSeg"><button data-t="0.45">День</button><button data-t="0.745">Захід</button><button data-t="0.95">Ніч</button><button data-t="cyc" class="${S.day ? 'on' : ''}">Цикл ${S.day ? 'увімк.' : 'вимк.'}</button></div>
   <div class="sec">Гучність</div>
-  <input type="range" id="volR" min="0" max="1" step="0.01" value="${S.vol}">
+  <label class="vrow"><span>Загальна</span><input type="range" id="volR" min="0" max="1" step="0.01" value="${S.vol}"></label>
+  <label class="vrow"><span>Постріли вихлопу</span><input type="range" id="popR" min="0" max="1" step="0.01" value="${S.vPop}"></label>
+  <label class="vrow"><span>Турбіна і блоу-офф</span><input type="range" id="turR" min="0" max="1" step="0.01" value="${S.vTur}"></label>
   <div class="sec">Як грати</div>
   <div class="help">
     <p><b>Старт:</b> кнопка START/STOP. Двигун глухне, якщо різко кинути зчеплення.</p>
@@ -509,6 +511,8 @@ function refreshSheet() {
     save(); refreshSheet();
   });
   $('#volR').oninput = e => { S.vol = +e.target.value; AU.setVol(S.vol); save(); };
+  $('#popR').oninput = e => { S.vPop = +e.target.value; AU.setMix(); save(); };
+  $('#turR').oninput = e => { S.vTur = +e.target.value; AU.setMix(); save(); };
 }
 
 /* ---------------- запуск ---------------- */

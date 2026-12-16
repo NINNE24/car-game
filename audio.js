@@ -92,7 +92,7 @@ function synthModule() {
         }
         const nz = this.rnd() * 2 - 1;
         let pp = 0;
-        if (this.pop > 1e-3) { pp = this.fPop.run(nz) * this.pop * 3; this.pop *= 0.9992; }
+        if (this.pop > 1e-3) { pp = this.fPop.run(nz) * this.pop * 3 * this.mx.pop; this.pop *= 0.9992; }
         const e0 = s0 * (1 + nz * c.noise) + pp, e1 = s1 * (1 + nz * c.noise) + pp * 0.8;
         let o0 = e0 * c.dry, o1 = e1 * c.dry;
         for (let j = 0; j < this.f0.length; j++) { o0 += this.f0[j].run(e0) * this.fg[j]; o1 += this.f1[j].run(e1) * this.fg[j]; }
@@ -105,9 +105,9 @@ function synthModule() {
         if (c.turbo) {
           const b = this.boost;
           this.tph += TAU * (1500 + b * 7000) / sr; if (this.tph > TAU) this.tph -= TAU;
-          ex += (Math.sin(this.tph) * 0.06 + this.fTur.run(nz) * 0.12) * b * b * c.turbo;
+          ex += (Math.sin(this.tph) * 0.06 + this.fTur.run(nz) * 0.12) * b * b * c.turbo * this.mx.tur;
         }
-        if (this.bov > 1e-3) { ex += this.fBov.run(nz) * this.bov * 1.2; this.bov *= 0.99985; }
+        if (this.bov > 1e-3) { ex += this.fBov.run(nz) * this.bov * 1.2 * this.mx.tur; this.bov *= 0.99985; }
         if (c.sc) {
           this.scph += TAU * (this.r / 60 * c.sc) / sr; if (this.scph > TAU) this.scph -= TAU;
           ex += Math.sin(this.scph) * 0.05 * (0.25 + 0.75 * this.ld) * rr;
@@ -125,8 +125,9 @@ function synthModule() {
     }
   }
   class Synth {
-    constructor(sr) { this.v = [new Voice(sr), new Voice(sr)]; }
+    constructor(sr) { this.mx = { pop: 0.5, tur: 1 }; this.v = [new Voice(sr), new Voice(sr)]; for (const v of this.v) v.mx = this.mx; }
     msg(d) {
+      if (d.mix) { Object.assign(this.mx, d.mix); return; }
       const v = this.v[d.v | 0];
       if (d.cfg) { v.config(d.cfg); v.r = v.tr; }
       if (d.p) { const p = d.p; v.tr = p.rpm; v.tl = p.load; v.on = p.on; v.cut = p.cut; v.boost = p.boost; v.st = p.st; v.tvol = p.vol; v.pan = p.pan || 0; }
@@ -190,12 +191,15 @@ const AU = {
     this.ready = true;
     for (const m of this.queue) this._post(m);
     this.queue = [];
+    this.setMix();
   },
   send(m) { if (this.ready) this._post(m); else if (m.cfg) this.queue.push(m); },
   cfg(v, E) { this.send({ v, cfg: E.sound }); },
   params(v, p) { this.send({ v, p }); },
   bovFx(v, a) { this.send({ v, bov: a }); },
   setVol(x) { if (this.master) this.master.gain.value = x; },
+  // окрема гучність пострілів вихлопу і турбіни/блоу-офф (0..1)
+  setMix() { if (this.ready) this._post({ mix: { pop: S.vPop, tur: S.vTur } }); },
   loops() {
     const ctx = this.ctx, n = ctx.createBufferSource(); n.buffer = this.noise; n.loop = true;
     const w = ctx.createBiquadFilter(); w.type = 'lowpass'; w.frequency.value = 450;
