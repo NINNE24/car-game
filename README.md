@@ -6,7 +6,7 @@
 
 1. На github.com створи новий репозиторій (наприклад `motor`), тип Public.
 2. Натисни **Add file → Upload files** і перетягни **весь вміст** цієї папки:
-   `index.html`, `manifest.webmanifest`, `sw.js`, `README.md` та папки `js/` і `icons/`.
+   `index.html`, `manifest.webmanifest`, `sw.js`, `README.md` та папки `` і ``.
 3. **Commit changes**.
 4. **Settings → Pages → Source: Deploy from a branch → Branch: `main` / `(root)` → Save**.
 5. За 1–2 хвилини сайт буде за адресою `https://ТВІЙ-НІК.github.io/motor/`.
