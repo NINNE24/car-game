@@ -55,7 +55,7 @@ function setMode(m) {
   refreshSheet();
 }
 function spawnInitial() {
-  const dens = [2, 4, 7][S.traffic];
+  const dens = S.traffic === 'off' ? 0 : [2, 4, 7][S.traffic];
   for (const lane of [0, 1]) {
     let x = Game.P.x + rnd(70, 130);
     for (let i = 0; i < dens; i++) { const c = mkCar(x, lane); c.v = c.v0 * 0.6; World.cars.push(c); x += rnd(60, 140); }
@@ -339,7 +339,7 @@ function updPedals() {
 const PED = { clutch: $('#clutch'), brake: $('#brake'), gas: $('#gas') };
 function bindPedal(el, key) {
   let id = null;
-  const upd = e => { const r = el.getBoundingClientRect(); IN[key] = clamp((e.clientY - r.top) / r.height * 1.2 - 0.06, 0, 1); };
+  const upd = e => { const r = el.getBoundingClientRect(); IN[key] = clamp((r.bottom - e.clientY) / r.height * 1.2 - 0.06, 0, 1); }; // знизу вгору
   el.addEventListener('pointerdown', e => { e.preventDefault(); if (!Game.started) startGame(); id = e.pointerId; try { el.setPointerCapture(id); } catch (_) {} upd(e); el.classList.add('press'); });
   el.addEventListener('pointermove', e => { if (e.pointerId === id) upd(e); });
   const end = e => { if (e.pointerId !== id) return; id = null; IN[key] = 0; el.classList.remove('press'); };
@@ -480,7 +480,7 @@ function refreshSheet() {
   <div class="sec">Перемикання передач</div>
   ${seg('trans', [['manual', 'Механіка + зчеплення (H)'], ['auto', 'Автомат']])}
   <div class="sec">Трафік</div>
-  ${seg('traffic', [[0, 'Мало'], [1, 'Середньо'], [2, 'Багато']])}
+  ${seg('traffic', [['off', 'Вимк.'], [0, 'Мало'], [1, 'Середньо'], [2, 'Багато']])}
   <div class="sec">Одиниці</div>
   ${seg('units', [['kmh', 'км/год'], ['mph', 'mph']])}
   <div class="sec">Час доби</div>
@@ -490,7 +490,7 @@ function refreshSheet() {
   <div class="sec">Як грати</div>
   <div class="help">
     <p><b>Старт:</b> кнопка START/STOP. Двигун глухне, якщо різко кинути зчеплення.</p>
-    <p><b>Педалі:</b> чим нижче торкаєшся – тим сильніше натиснута. Зелена смужка на зчепленні – точка схоплення.</p>
+    <p><b>Педалі:</b> натискання росте знизу вгору: чим вище палець – тим сильніше натиснута. Зелена смужка на зчепленні – точка схоплення.</p>
     <p><b>Куліса:</b> тягни ручку по пазах. Без вичавленого зчеплення передача не ввімкнеться (хіба що оберти збігаються).</p>
     <p><b>Дорога:</b> тапни по дорозі або «⇅ Смуга», щоб перестроїтись. Зупиняйся на червоне, на підйомі тримай гальмо.</p>
     <p><b>Клавіатура:</b> ↑/W газ, ↓/S гальмо, Shift/Пробіл зчеплення, 1–6/N передачі, L смуга, I запалювання.</p>
@@ -502,7 +502,7 @@ function refreshSheet() {
   el.querySelectorAll('.seg[data-k]').forEach(sg => sg.querySelectorAll('button').forEach(b => b.onclick = () => {
     const k = sg.dataset.k, v = b.dataset.v;
     if (k === 'trans') setTrans(v);
-    else { S[k] = k === 'traffic' ? +v : v; save(); dialCache.clear(); refreshSheet(); }
+    else { S[k] = k === 'traffic' ? (v === 'off' ? 'off' : +v) : v; save(); dialCache.clear(); refreshSheet(); }
   }));
   el.querySelectorAll('#todSeg button').forEach(b => b.onclick = () => {
     if (b.dataset.t === 'cyc') S.day = !S.day; else { Game.dayT = +b.dataset.t; S.day = false; }

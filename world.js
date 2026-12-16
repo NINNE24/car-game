@@ -32,7 +32,8 @@ function mkCar(x, lane) {
 function playerLanes(P) { return P.laneT < 1 ? [P.laneFrom, P.lane] : [P.lane]; }
 
 function updTraffic(dt, P) {
-  const dens = [2, 4, 7][S.traffic];
+  const dens = S.traffic === 'off' ? 0 : [2, 4, 7][S.traffic];
+  if (!dens) { World.cars.length = 0; World.onc.length = 0; World.stopT = 0; return; }
   const pl = playerLanes(P);
   for (const lane of [0, 1]) {
     const list = World.cars.filter(c => c.lane === lane).sort((a, b) => b.x - a.x);
